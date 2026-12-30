@@ -1,3 +1,3 @@
 @echo off
-powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\spotify-autofix.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\auto-repair.ps1" -Only Spotify
 pause

@@ -1,7 +1,6 @@
 # Installs the Jungle Glass theme + extension into Spicetify and applies it.
-# It also tries to block Spotify auto-updates, but Spicetify can't do that on
-# Spotify 1.2.70 and newer (spicetify/cli issue #3490). After an update
-# removes the theme, run fix-spotify.bat.
+# Spotify updates remove the theme and cannot be blocked (spicetify/cli issue
+# #3490); install-auto-repair.bat puts it back automatically.
 # Run it via install-spotify.bat (double-click). Re-run it after changing
 # theme\background.jpg.
 
@@ -80,31 +79,22 @@ if ($LASTEXITCODE -ne 0) { throw 'spicetify config failed' }
 & spicetify config extensions jungleGlass.js
 if ($LASTEXITCODE -ne 0) { throw 'spicetify config extensions failed' }
 
-# Spotify must be closed first: blocking updates patches Spotify.exe, which
-# is locked while Spotify runs (and applying restarts Spotify anyway).
-Step 'Closing Spotify and trying to block its auto-updates'
-Get-Process -Name Spotify -ErrorAction SilentlyContinue | Stop-Process -Force
-Start-Sleep -Seconds 2
-& spicetify spotify-updates block
-if ($LASTEXITCODE -ne 0) {
-    Write-Host "Spicetify can't block updates on this Spotify version (known Spicetify limitation)." -ForegroundColor Yellow
-    Write-Host 'Spotify will keep updating; when an update removes the theme, double-click fix-spotify.bat.' -ForegroundColor Yellow
-}
-
+# After a Spotify update its own .spa files are back, and Spicetify then needs
+# a new backup first ("restore" refuses when the versions do not match).
 Step 'Applying (Spotify will restart)'
-& spicetify apply
+$spotifyDir = & spicetify config spotify_path 2>$null | Select-Object -Last 1
+if (-not $spotifyDir -or -not (Test-Path $spotifyDir)) { $spotifyDir = Join-Path $env:APPDATA 'Spotify' }
+if (Get-ChildItem -Path (Join-Path $spotifyDir 'Apps') -Filter '*.spa' -File -ErrorAction SilentlyContinue) {
+    & spicetify backup apply
+} else {
+    & spicetify apply
+}
 if ($LASTEXITCODE -ne 0) {
-    # After a Spotify update the old backup no longer matches the new files.
-    # "restore backup apply" restores, re-backs-up the new version and applies.
-    Write-Host 'Apply failed (Spotify probably updated) - redoing the backup and applying.' -ForegroundColor Yellow
+    Write-Host 'That did not work - restoring Spotify and starting over.' -ForegroundColor Yellow
     & spicetify restore backup apply
-    if ($LASTEXITCODE -ne 0) {
-        Write-Host 'Still failing - trying backup apply.' -ForegroundColor Yellow
-        & spicetify backup apply
-        if ($LASTEXITCODE -ne 0) { throw 'spicetify apply failed' }
-    }
+    if ($LASTEXITCODE -ne 0) { throw "Applying failed. Run 'spicetify upgrade', then install-spotify.bat again." }
 }
 
 Write-Host ""
 Write-Host 'Done! Click the sparkle button in Spotify''s top bar to change the look and effects.' -ForegroundColor Green
-Write-Host 'If a Spotify update ever removes the theme, double-click fix-spotify.bat.'
+Write-Host 'To get the theme back automatically after updates, double-click install-auto-repair.bat.'

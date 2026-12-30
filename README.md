@@ -56,7 +56,9 @@ setup-plugin.bat             double-click to build/update Vencord with the Jungl
 plugin/jungleEffects/        the plugin's source code
 settings.css                 paste into QuickCSS to change settings inside Discord
 install-spotify.bat          double-click to install the Spotify (Spicetify) version
-fix-spotify.bat              double-click if a Spotify update removed the theme
+install-auto-repair.bat      double-click to repair both apps now and after every update
+remove-auto-repair.bat       turns the auto-repair off
+fix-spotify.bat              repairs only Spotify
 spotify/                     the Spotify theme and extension
 scripts/install-theme.ps1    the script the .bat runs
 theme/JungleGlass.theme.css  the theme
@@ -87,6 +89,20 @@ Click the ✦ button at the top of your server list (or the gear next to JungleE
 
 Double-click **`setup-plugin.bat`** again, then restart Discord.
 
+## Auto-repair after Discord and Spotify updates
+
+Discord and Spotify replace their own files when they update, which removes the themes. The updates can't be blocked ([spicetify/cli#3490](https://github.com/spicetify/cli/issues/3490)), so this puts the themes back instead.
+
+- **Turn it on:** double-click **`install-auto-repair.bat`** (normally, not as administrator). It repairs both apps straight away, then checks again about 90 seconds after every login.
+- **Turn it off:** double-click **`remove-auto-repair.bat`**.
+
+When a theme is still in place it does nothing. When an update removed it, it closes that app, repairs it and opens it again:
+
+- **Discord:** updates and rebuilds the Vencord made by `setup-plugin.bat` (keeping the previous build if that fails), then runs Vencord's official installer. Without the plugin it runs the official installer's repair. Vencord doesn't support Discord's new "Phoenix" app, so the installer switches Discord back to the classic one.
+- **Spotify:** runs `spicetify upgrade`, then `spicetify backup apply` if the theme still isn't back.
+
+It adds a "Jungle Glass auto-repair" shortcut to your Startup folder, and keeps its script and log in `%LOCALAPPDATA%\JungleGlass` (`auto-repair.log`). If an update arrives while the PC is on, log in again or double-click `install-auto-repair.bat`.
+
 ## Spotify version (Spicetify)
 
 The same look for Spotify: your wallpaper, frosted glass panels, accent colour, font and the animated effects. A ✦ button in Spotify's top bar opens a settings panel (colour picker, sliders, dropdowns); changes apply instantly.
@@ -101,10 +117,6 @@ It uses the same wallpaper as the Discord theme (`theme/background.jpg`). After 
 
 ### When Spotify updates (and the theme disappears)
 
-Spotify updates itself every so often, and each update removes the theme. Spicetify's `spotify-updates block` command no longer works on Spotify 1.2.70 and newer ([spicetify/cli#3490](https://github.com/spicetify/cli/issues/3490)), so updates can't be stopped.
-
-When it happens, double-click **`fix-spotify.bat`**. It checks whether the theme is still in Spotify and, if an update removed it, closes Spotify and re-applies it (`spicetify restore backup apply`). It writes a log to `%LOCALAPPDATA%\JungleGlass\spotify-autofix.log`. Running `install-spotify.bat` again also works, or by hand: quit Spotify, then `spicetify restore backup apply`.
-
-If it keeps happening, check you're not using the Microsoft Store version of Spotify; the installer warns you if you are.
+See [Auto-repair](#auto-repair-after-discord-and-spotify-updates). To fix only Spotify by hand, double-click **`fix-spotify.bat`**.
 
 To go back to your previous Spicetify theme: `spicetify config current_theme <name>` then `spicetify apply`. The installer prints your previous theme's name.
